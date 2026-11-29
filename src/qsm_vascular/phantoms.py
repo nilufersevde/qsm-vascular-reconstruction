@@ -5,7 +5,7 @@ def create_cylindrical_phantom(
     N=64,
     voxel_size=1.0,
     radius=5.0,
-    chi_vessel=0.4
+    chi_vessel=0.4,
 ):
     """Create a cylindrical susceptibility phantom along the z-axis."""
 
@@ -36,9 +36,16 @@ def create_tilted_cylindrical_phantom(
     radius=5.0,
     chi_vessel=0.4,
     angle_deg=30.0,
+    azimuth_deg=0.0
 ):
-    # Convert the angle to radians
+    # Convert angles to radians
     theta = np.deg2rad(angle_deg)
+    phi = np.deg2rad(azimuth_deg)
+
+    # Unit vector describing the cylinder axis
+    ux = np.sin(theta) * np.cos(phi)
+    uy = np.sin(theta) * np.sin(phi)
+    uz = np.cos(theta)
 
     # Create spatial coordinates
     coords = (np.arange(N) - N // 2) * voxel_size
@@ -48,12 +55,18 @@ def create_tilted_cylindrical_phantom(
         indexing="ij"
     )
 
-    # Squared distance from the tilted cylinder axis
-    d_perp_squared = (
-    X**2 + Y**2 + Z**2
-    - (X * np.sin(theta) + Z * np.cos(theta))**2
-    )
+    # Calculate cross-product components
+    cross_x = Y * uz - Z * uy
+    cross_y = Z * ux - X * uz
+    cross_z = X * uy - Y * ux
 
+    # Squared perpendicular distance from the cylinder axis
+    d_perp_squared = (
+        cross_x**2
+        + cross_y**2
+        + cross_z**2
+    )
+    
     # Allow for floating-point errors at the cylinder boundary
     tolerance = 1e-12 * radius**2
 

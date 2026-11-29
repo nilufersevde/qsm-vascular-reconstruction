@@ -174,34 +174,185 @@ Result:
 7 passed
 ```
 
-## 7. Current limitations
 
-- Vessel rotation is restricted to the x-z plane.
-- The cylinder is effectively infinite and truncated by
-  the computational volume.
+## 7. Extension to Arbitrary 3D Orientations
+
+The initial tilted-cylinder implementation was restricted
+to rotation within the x-z plane.
+
+To support arbitrary three-dimensional orientations,
+an azimuthal angle $\phi$ was introduced alongside
+the polar angle $\theta$.
+
+- $\theta$: vessel orientation relative to the main
+  magnetic field $B_0$.
+- $\phi$: azimuthal orientation around the z-axis.
+
+The generalized unit direction vector is:
+
+$$
+\mathbf{u} =
+\begin{pmatrix}
+\sin\theta\cos\phi \\
+\sin\theta\sin\phi \\
+\cos\theta
+\end{pmatrix}
+$$
+
+The default azimuthal angle is zero to preserve
+backward compatibility with the previous implementation.
+
+### 7.1 Cross-product formulation
+
+The perpendicular distance from a spatial point
+to the cylinder axis can be expressed as:
+
+$$
+d_\perp^2 =
+\|\mathbf{r}\times\mathbf{u}\|^2
+$$
+
+Expanding the cross product gives:
+
+$$
+d_\perp^2 =
+(yu_z-zu_y)^2
++(zu_x-xu_z)^2
++(xu_y-yu_x)^2
+$$
+
+This formulation supports arbitrary orientations
+and avoids the subtraction of squared vector lengths
+used in the original dot-product formulation.
+
+The previously established numerical boundary
+tolerance was retained:
+
+$$
+\epsilon = 10^{-12}R^2
+$$
+
+## 8. Extended Geometry Validation
+
+The generalized implementation was evaluated using
+exact voxel-by-voxel comparisons against analytical
+reference phantoms.
+
+| Test | Polar angle | Azimuthal angle |
+|---|---|---|
+| z-axis alignment | 0° | 0° |
+| x-axis alignment | 90° | 0° |
+| y-axis alignment | 90° | 90° |
+| Azimuthal invariance | 0° | Multiple angles |
+| Diagonal in x-y plane | 90° | 45° |
+| Three-dimensional diagonal | 54.7356° | 45° |
+
+### 8.1 Azimuthal invariance
+
+When the polar angle is zero, the direction vector
+is independent of the azimuthal angle:
+
+$$
+\mathbf{u}=(0,0,1)
+$$
+
+This property was tested using multiple azimuthal
+angles.
+
+### 8.2 Oblique orientation in the x-y plane
+
+For the direction vector:
+
+$$
+\mathbf{u} =
+\frac{1}{\sqrt{2}}(1,1,0)
+$$
+
+the analytical squared perpendicular distance is:
+
+$$
+d_\perp^2 =
+\frac{(x-y)^2}{2}+z^2
+$$
+
+This equation was used to generate a reference
+susceptibility phantom independently of the
+generalized cross-product implementation.
+
+### 8.3 Three-dimensional diagonal orientation
+
+For the direction vector:
+
+$$
+\mathbf{u} =
+\frac{1}{\sqrt{3}}(1,1,1)
+$$
+
+the analytical squared perpendicular distance is:
+
+$$
+d_\perp^2 =
+\frac{(x-y)^2+(y-z)^2+(z-x)^2}{3}
+$$
+
+This reference tests an orientation involving
+all three spatial components.
+
+### 8.4 Automated testing
+
+The automated geometry tests are maintained in:
+
+`tests/test_phantom.py`
+
+The complete test suite can be executed using:
+
+```bash
+python -m pytest -v
+```
+
+## 9. Research Relevance
+
+Arbitrary vessel orientations provide the necessary
+geometrical foundation for investigating:
+
+- Orientation-dependent susceptibility reconstruction.
+- The interaction between vessel geometry and
+  dipole-kernel conditioning.
+- Regularization-induced susceptibility bias.
+- Potential orientation-dependent discretization effects.
+
+These research questions will be investigated in
+subsequent experiments.
+
+The present simulation validates phantom geometry
+and does not establish conclusions about QSM
+reconstruction accuracy.
+
+## 10. Current Limitations
+
+- The cylinder remains infinite in its mathematical
+  definition and is truncated by the computational volume.
 - Voxel occupancy is binary.
 - Partial-volume effects are not explicitly modeled.
-- Arbitrary orientations have not yet been independently
-  validated.
-- Forward-field calculations for tilted vessels have not
-  yet been validated.
+- Forward magnetic fields for tilted cylinders have
+  not yet been independently validated.
+- FFT periodic boundary conditions remain an
+  important consideration.
+- Geometry validation covers selected analytical
+  configurations rather than all possible parameters.
 
-In particular, tilted cylinders may introduce boundary
-artifacts when used with FFT-based forward modeling,
-which assumes periodic boundary conditions.
+## 11. Next Steps
 
-## 8. Next steps
+Before extending the simulation framework further,
+a targeted literature review will be conducted to
+refine the research question and assess the novelty
+of the proposed analytical investigation.
 
-1. Extend the implementation to arbitrary 3D orientations.
-2. Validate additional vessel orientations.
-3. Implement finite-length cylindrical vessels.
-4. Introduce fractional voxel occupancy.
-5. Investigate FFT boundary conditions and padding.
-6. Validate the forward magnetic field for tilted vessels.
+Potential subsequent developments include:
 
-## Status
+- Finite-length cylindrical phantoms.
+- Supersampled vessel geometry.
+- Fractional voxel occupancy.
+- Analytical forward-field validation.
+- Orientation-dependent spectral and regularization analysis.
 
-In progress.
-
-The initial tilted-cylinder geometry implementation has
-been validated for zero-degree and ninety-degree orientations.
