@@ -36,7 +36,8 @@ def create_tilted_cylindrical_phantom(
     radius=5.0,
     chi_vessel=0.4,
     angle_deg=30.0,
-    azimuth_deg=0.0
+    azimuth_deg=0.0,
+    length=None
 ):
     # Convert angles to radians
     theta = np.deg2rad(angle_deg)
@@ -66,11 +67,20 @@ def create_tilted_cylindrical_phantom(
         + cross_y**2
         + cross_z**2
     )
-    
+
     # Allow for floating-point errors at the cylinder boundary
     tolerance = 1e-12 * radius**2
 
     vessel_mask = d_perp_squared <= radius**2 + tolerance
+    if length is not None:
+        if length <= 0:
+            raise ValueError("Cylinder length must be positive.")
+
+        d_parallel = X * ux + Y * uy + Z * uz
+
+        axial_mask = np.abs(d_parallel) <= length / 2
+
+        vessel_mask = vessel_mask & axial_mask
 
     # Assign susceptibility values
     chi = np.where(vessel_mask, chi_vessel, 0.0)
