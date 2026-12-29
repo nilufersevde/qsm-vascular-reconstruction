@@ -6,9 +6,7 @@ This repository contains the simulations for my master's thesis at imec-Vision L
 
 ## How much contrast does regularisation remove?
 
-For a noise-free cylinder parallel to $B_0$, **Tikhonov regularisation reduces the vessel contrast by 47.37%** when $\lambda = 0.1$. The vessel remains clearly visible even though the reconstruction recovers only about half its true contrast.
-
-The panels show the central 32 × 32 voxels of a 64³ grid with 1 mm isotropic voxels and a vessel radius of 5 mm. Each map is referenced to its background mean. The labels give the mean inside the vessel in ppm. Signed error is reconstructed susceptibility minus ground truth.
+For a noise-free, infinitely long cylinder parallel to $B_0$, **Tikhonov regularisation reduces the vessel contrast by 47.37%** when $\lambda = 0.1$. This demonstrates how regularisation alone can introduce substantial quantitative bias, even in the absence of measurement noise.
 
 | Quantity | Value |
 | --- | ---: |
@@ -22,29 +20,39 @@ The panels show the central 32 × 32 voxels of a 64³ grid with 1 mm isotropic v
 With $B_0$ along the $z$-axis, the forward model relates susceptibility $\chi$ to the relative local field $b = \Delta B_z/B_0$ in Fourier space.
 
 $$
-\widehat b(\mathbf{k}) = D(\mathbf{k})\,\widehat\chi(\mathbf{k}), \qquad
+\widehat{b}(\mathbf{k}) = D(\mathbf{k})\,\widehat{\chi}(\mathbf{k})
+$$
+
+where
+
+$$
 D(\mathbf{k}) = \frac{1}{3} - \frac{k_z^2}{\lVert\mathbf{k}\rVert^2}
-\quad (\mathbf{k}\ne 0).
+\qquad (\mathbf{k} \neq 0).
 $$
 
 The implementation sets $D(\mathbf{0})=0$, so the mean susceptibility cannot be recovered. The example above compares vessel and background means to remove this reference offset.
 
 ![Double cone in Fourier space where the dipole kernel vanishes](outputs/figures/magic_angle_cone_3d.png)
 
-The kernel vanishes on a cone with a half-angle of about 54.74° to $B_0$. This angle describes **spatial frequency directions**. Rotating a vessel changes how its Fourier spectrum overlaps the cone. Frequencies near the cone contribute little to the measured field, making direct inversion unstable.
+The dipole kernel vanishes on a cone with a half-angle of approximately 54.74° to $B_0$, known as the magic angle. This angle describes **spatial frequency directions**. Rotating a vessel changes how its Fourier spectrum overlaps the cone. Frequencies near the cone contribute little to the measured field, making direct inversion unstable.
 
-Zero-order Tikhonov regularisation stabilises the inversion by attenuating these frequencies.
-
-$$
-\widehat\chi_\lambda(\mathbf{k}) =
-\frac{D(\mathbf{k})}{D(\mathbf{k})^2 + \lambda}\,\widehat b(\mathbf{k}).
-$$
-
-For an infinite cylinder parallel to $B_0$, all nonzero signal frequencies lie in the $k_z=0$ plane, where $D=1/3$. Substituting this value into the forward and inverse models gives the contrast in the example above.
+Zero-order Tikhonov regularisation stabilises the inversion by attenuating contributions from poorly constrained frequencies.
 
 $$
-\Delta\chi_\lambda = \frac{\Delta\chi}{1+9\lambda}
-= \frac{0.4}{1+9(0.1)}\,\mathrm{ppm}
+\widehat{\chi}_{\lambda}(\mathbf{k}) =
+\frac{D(\mathbf{k})}{D(\mathbf{k})^2 + \lambda}\,\widehat{b}(\mathbf{k}).
+$$
+
+For an infinite cylinder parallel to $B_0$, all nonzero signal frequencies lie in the $k_z=0$ plane, where $D=1/3$. Substituting this value into the forward and inverse models gives the reconstructed susceptibility contrast.
+
+$$
+\Delta\chi_{\lambda} = \frac{\Delta\chi}{1+9\lambda}
+$$
+
+For $\Delta\chi = 0.4$ ppm and $\lambda = 0.1$:
+
+$$
+\Delta\chi_{\lambda} = \frac{0.4}{1+9(0.1)}\,\mathrm{ppm}
 \approx 0.2105\,\mathrm{ppm}.
 $$
 
@@ -58,12 +66,12 @@ $$
 
 ## Validation and limitations
 
-The [18 tests](tests) cover two distinct checks.
+The [18 tests](tests) cover two main aspects of the implementation.
 
-- **Parallel cylinder.** The simulated field and reconstructed susceptibility agree with their mean-centred analytical expressions to an absolute tolerance of $10^{-12}$ ppm.
-- **Tilted and finite cylinders.** The tests compare vessel geometry against reference masks. Analytical field validation for oblique vessels is still pending.
+- **Parallel cylinders:** The simulated field and reconstructed susceptibility agree with their mean-centred analytical expressions to an absolute tolerance of $10^{-12}$ ppm.
+- **Tilted and finite cylinders:** The tests compare vessel geometry against reference masks. Analytical field validation for oblique vessels is still pending.
 
-The current simulations use noise-free data and binary vessel masks. They do not model fractional voxel occupancy.
+The current simulations use noise-free data and binary vessel masks. Fractional voxel occupancy and partial-volume effects are not yet modelled.
 
 ## Installation
 
@@ -78,23 +86,29 @@ python -m pip install -e ".[dev]"
 ## Usage
 
 ```bash
-python -m pytest                                   # run the tests
-python scripts/simulations/03_tikhonov_inversion.py  # regenerate the four-panel figure
-python scripts/simulations/05_finite_cylinder.py     # finite and tilted vessels
+# Run the test suite
+python -m pytest
+
+# Simulate the forward model, Tikhonov inversion and reconstruction bias
+python scripts/simulations/03_tikhonov_inversion.py
+
+# Generate finite and tilted cylindrical vessel phantoms
+python scripts/simulations/05_finite_cylinder.py
 ```
 
-The derivations and results for each simulation are in [`docs/simulation_notes`](docs/simulation_notes).
+The mathematical derivations and numerical results for individual simulations are documented in [`docs/simulation_notes`](docs/simulation_notes).
 
 ## Planned work
 
 - Compare simulated fields for oblique cylinders with the analytical infinite-cylinder solution.
-- Add fractional voxel occupancy to model small vessels.
-- Measure reconstruction bias across vessel orientations and compare Tikhonov with total variation regularisation.
-- Investigate whether including vessel geometry in the forward model improves susceptibility estimates.
+- Introduce fractional voxel occupancy to model small vessels more realistically.
+- Investigate the influence of vessel diameter, orientation and measurement noise on reconstruction accuracy.
+- Evaluate orientation-dependent reconstruction bias and compare Tikhonov with total variation regularisation.
+- Investigate whether incorporating vessel geometry into the forward model improves susceptibility estimation.
 
 ## Author
 
-**Nilüfer Sevde Özdemir, MD**<br>
-MSc student in Computer Science and Engineering, Akdeniz University<br>
-Master’s thesis researcher at imec-Vision Lab, University of Antwerp<br>
+**Nilüfer Sevde Özdemir, MD**  
+MSc student in Computer Engineering, Akdeniz University  
+Master's thesis researcher at imec-Vision Lab, University of Antwerp  
 Supervised by Prof. Jan Sijbers
