@@ -8,8 +8,6 @@ This repository contains the simulations for my master's thesis at imec-Vision L
 
 For a noise-free cylinder parallel to $B_0$, **Tikhonov regularisation reduces the vessel contrast by 47.37%** when $\lambda = 0.1$. The vessel remains clearly visible even though the reconstruction recovers only about half its true contrast.
 
-![Central cross-section of a parallel cylinder showing ground truth, relative field, reconstructed susceptibility and negative reconstruction error](outputs/figures/tikhonov_parallel.png)
-
 The panels show the central 32 × 32 voxels of a 64³ grid with 1 mm isotropic voxels and a vessel radius of 5 mm. Each map is referenced to its background mean. The labels give the mean inside the vessel in ppm. Signed error is reconstructed susceptibility minus ground truth.
 
 | Quantity | Value |
